@@ -1,26 +1,26 @@
 import Hero from '../components/Hero';
 import About from '../components/About';
 import Experience from '../components/Experience';
+import Skills from '../components/Skills';
 import Projects from '../components/Projects';
 import PaperVisualizations from '../components/PaperVisualizations';
-import Certifications from '../components/Certifications';
-import Skills from '../components/Skills';
-import Contact from '../components/Contact';
 import BlogSection from '../components/BlogSection';
+import Certifications from '../components/Certifications';
+import Contact from '../components/Contact';
 
 function Home() {
   return (
-    <main className="w-full">
+    <div className="w-full">
       <Hero />
       <About />
       <Experience />
-      <Projects />
-      <BlogSection />
-      <PaperVisualizations />
-      <Certifications />
       <Skills />
+      <Projects />
+      <PaperVisualizations />
+      <BlogSection />
+      <Certifications />
       <Contact />
-    </main>
+    </div>
   );
 }
 

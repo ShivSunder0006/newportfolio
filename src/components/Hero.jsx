@@ -1,8 +1,22 @@
-import { motion } from 'framer-motion';
-import { BrainCircuit } from 'lucide-react';
-import HeroBackground3D from './HeroBackground3D';
+import { motion, useReducedMotion } from 'framer-motion';
+import { lazy, Suspense, useState, useEffect } from 'react';
+
+
+const HeroBackground3D = lazy(() => import('./HeroBackground3D'));
 
 const Hero = () => {
+    const reducedMotion = useReducedMotion();
+    const [showBackground, setShowBackground] = useState(false);
+
+    // Only mount the heavy 3D starfield on wide screens, after first paint, and when motion is allowed
+    useEffect(() => {
+        if (reducedMotion || !window.matchMedia('(min-width: 768px)').matches) return;
+        const id = 'requestIdleCallback' in window
+            ? window.requestIdleCallback(() => setShowBackground(true))
+            : setTimeout(() => setShowBackground(true), 300);
+        return () => ('cancelIdleCallback' in window ? window.cancelIdleCallback(id) : clearTimeout(id));
+    }, [reducedMotion]);
+
     // 3D Text Animation Variants
     const textVariants = {
         hidden: { opacity: 0, z: -100, rotateX: 20 },
@@ -34,7 +48,11 @@ const Hero = () => {
 
     return (
         <section id="hero" className="relative min-h-screen flex items-center justify-center pt-20 perspective-1000 overflow-hidden">
-            <HeroBackground3D />
+            {showBackground && (
+                <Suspense fallback={null}>
+                    <HeroBackground3D />
+                </Suspense>
+            )}
             <div className="relative z-10 grid md:grid-cols-2 gap-12 items-center max-w-7xl mx-auto px-6 w-full">
                 <motion.div
                     className="space-y-6 z-10"
@@ -43,9 +61,9 @@ const Hero = () => {
                     animate="visible"
                     style={{ transformStyle: "preserve-3d" }}
                 >
-                    <motion.h2 variants={itemVariants} className="text-neon-cyan font-semibold tracking-wider uppercase text-sm">
+                    <motion.p variants={itemVariants} className="text-neon-cyan font-semibold tracking-wider uppercase text-sm">
                         Welcome to my universe
-                    </motion.h2>
+                    </motion.p>
                     <motion.h1 variants={itemVariants} className="text-5xl md:text-7xl font-extrabold text-white leading-tight drop-shadow-[4px_4px_0px_rgba(23,37,84,1)]">
                         Hi, I'm <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-indigo filter drop-shadow-[0_0_10px_rgba(56,189,248,0.3)]">Shiv Sunder Pradhan</span>, <br />
                         a Machine Learning Engineer.
@@ -74,7 +92,7 @@ const Hero = () => {
                         whileHover={{ scale: 1.05, boxShadow: "0 0 80px rgba(56,189,248,0.6)" }}
                         transition={{ type: "spring", stiffness: 300 }}
                     >
-                        <img src="/images/avatar.png" alt="Shiv Sunder Pradhan" className="w-full h-full object-cover object-top transform transition-transform duration-700 group-hover:scale-110" />
+                        <img src="/images/avatar.webp" alt="Shiv Sunder Pradhan" width="597" height="896" fetchpriority="high" className="w-full h-full object-cover object-top transform transition-transform duration-700 group-hover:scale-110" />
                         <div className="absolute inset-0 bg-neon-cyan/10 mix-blend-overlay rounded-full pointer-events-none group-hover:bg-neon-cyan/20 transition-all duration-300"></div>
                     </motion.div>
                 </motion.div>

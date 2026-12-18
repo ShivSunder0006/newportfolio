@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 
 const defaultWords = ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "tired"];

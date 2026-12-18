@@ -1,15 +1,23 @@
-import React, { Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { MDXProvider } from '@mdx-js/react';
 import { motion } from 'framer-motion';
+import 'highlight.js/styles/atom-one-dark.css';
 import MermaidChart from '../components/MermaidChart';
 import InteractiveHeatmap from '../components/InteractiveHeatmap';
+import NotFound from './NotFound';
+import { blogPosts } from '../data/posts';
+import useDocumentMeta from '../hooks/useDocumentMeta';
 
-// Pre-defined mapping or dynamic import for blog posts
-const importPost = (slug) => lazy(() => import(`../content/blog/${slug}.mdx`).catch(() => {
-  return { default: () => <div className="text-red-500">Post not found</div> };
-}));
+// Build the lazy components once at module level (not during render)
+const postModules = import.meta.glob('../content/blog/*.mdx');
+const postComponents = Object.fromEntries(
+  Object.entries(postModules).map(([path, loader]) => [
+    path.match(/([^/]+)\.mdx$/)[1],
+    lazy(loader),
+  ]),
+);
 
 // Custom MDX components to style the markdown using Tailwind and our theme
 const components = {
@@ -46,10 +54,11 @@ const components = {
 
 export default function BlogPost() {
   const { slug } = useParams();
-  
-  if (!slug) return <div>Invalid post</div>;
+  const meta = blogPosts.find((p) => p.slug === slug);
+  const PostContent = postComponents[slug];
+  useDocumentMeta(meta?.title, meta?.excerpt);
 
-  const PostContent = importPost(slug);
+  if (!PostContent) return <NotFound message="That article doesn't exist." />;
 
   return (
     <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">

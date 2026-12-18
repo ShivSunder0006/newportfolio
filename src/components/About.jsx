@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import Tilt from 'react-parallax-tilt';
+import Tilt from './SafeTilt';
 
 const About = () => {
     return (

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 
 export default function MermaidChart({ chart }) {
@@ -11,14 +11,14 @@ export default function MermaidChart({ chart }) {
       startOnLoad: false,
       theme: 'dark',
       fontFamily: 'inherit',
-      securityLevel: 'loose',
+      securityLevel: 'strict',
     });
 
     if (ref.current && chart) {
       const renderChart = async () => {
         try {
           // Generate a unique ID
-          const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
+          const id = `mermaid-${Math.random().toString(36).slice(2, 11)}`;
           const { svg } = await mermaid.render(id, chart);
           if (ref.current) {
             ref.current.innerHTML = svg;
