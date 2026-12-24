@@ -1,60 +1,73 @@
-import { Github, ExternalLink } from 'lucide-react';
-import Tilt from './SafeTilt';
+import { ArrowUpRight, Github, Play } from 'lucide-react';
 
-const ProjectCard = ({ item, Icon }) => (
-    <Tilt
-        tiltMaxAngleX={1}
-        tiltMaxAngleY={1}
-        perspective={1000}
-        transitionSpeed={1000}
-        scale={1.01}
-        gyroscope={false}
-        className="h-full"
-    >
-        <div className="bg-card-blue border border-slate-700/50 rounded-2xl overflow-hidden shadow-3d-dark flex flex-col group h-full transform-style-3d">
-            <div className="h-56 w-full relative border-b border-slate-700/50 overflow-hidden transform-style-3d" style={{ transform: 'translateZ(40px)' }}>
-                <img
-                    src={item.image}
-                    alt={item.title}
-                    width="640"
-                    height="640"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-space-blue/60 group-hover:bg-transparent transition-all duration-300 flex items-center justify-center">
-                    <Icon aria-hidden="true" className="w-16 h-16 text-white/50 group-hover:text-neon-cyan transition-all duration-500 group-hover:scale-125 drop-shadow-md" style={{ transform: 'translateZ(60px)' }} />
-                </div>
-            </div>
-            <div className="p-8 flex-1 flex flex-col transform-style-3d" style={{ transform: 'translateZ(30px)' }}>
-                <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-neon-cyan transition-colors" style={{ transform: 'translateZ(20px)' }}>{item.title}</h3>
-                <p className="text-slate-400 text-sm mb-6 flex-1 leading-relaxed" style={{ transform: 'translateZ(10px)' }}>
-                    {item.desc}
-                </p>
-                <div className="flex flex-wrap gap-2 mb-6" style={{ transform: 'translateZ(15px)' }}>
-                    {item.tags.map((tag) => (
-                        <span key={tag} className="px-3 py-1 bg-space-blue border border-neon-cyan/20 rounded-md text-xs text-neon-cyan shadow-[inset_0_1px_4px_rgba(0,0,0,0.5)]">
-                            {tag}
-                        </span>
-                    ))}
-                </div>
-                {(item.git || item.liveDemo) && (
-                    <div className="flex gap-4 mt-auto pt-4 relative z-50 pointer-events-auto">
-                        {item.git && (
-                            <a href={item.git} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-neon-cyan bg-slate-800/40 hover:bg-slate-700/60 px-4 py-2.5 rounded-xl transition-all duration-300 press-effect border border-slate-700/50 hover:border-neon-cyan/50 shadow-lg">
-                                <Github className="w-4 h-4" /> Code
-                            </a>
-                        )}
-                        {item.liveDemo && (
-                            <a href={item.liveDemo} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-neon-indigo hover:text-white bg-neon-indigo/10 hover:bg-neon-indigo/20 px-4 py-2.5 rounded-xl transition-all duration-300 press-effect ml-auto border border-neon-indigo/20 hover:border-neon-indigo/50 shadow-lg">
-                                Live Demo <ExternalLink className="w-4 h-4" />
-                            </a>
-                        )}
-                    </div>
-                )}
-            </div>
+// Names the destination so the link target is clear before clicking
+const host = (url) => {
+    const h = new URL(url).hostname.replace(/^www\./, '');
+    if (h.includes('huggingface')) return 'Hugging Face';
+    if (h.includes('github')) return 'GitHub';
+    return h;
+};
+
+export const ProjectLinks = ({ item, className = '' }) => (
+    <div className={`flex flex-wrap gap-2.5 ${className}`}>
+        {item.liveDemo && (
+            <a href={item.liveDemo} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                Live Demo
+                <span className="text-xs font-normal text-white/75">· {host(item.liveDemo)}</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+        )}
+        {item.git && (
+            <a href={item.git} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
+                <Github className="h-4 w-4" aria-hidden="true" />
+                Code
+                <span className="text-xs font-normal text-muted">· {host(item.git)}</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+        )}
+    </div>
+);
+
+export const Tags = ({ tags }) => (
+    <ul className="flex flex-wrap gap-2" aria-label="Technologies">
+        {tags.map((t) => (<li key={t} className="chip">{t}</li>))}
+    </ul>
+);
+
+// One project: image on top (or beside, for the lead), then title, description, tags and always-visible links.
+const ProjectCard = ({ item, index, lead = false }) => (
+    <article className={`card card-lift group flex h-full overflow-hidden ${lead ? 'flex-col lg:flex-row' : 'flex-col'}`}>
+        <a
+            href={item.liveDemo}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={-1}
+            aria-hidden="true"
+            className={`relative block shrink-0 overflow-hidden bg-surface ${lead ? 'lg:w-[48%]' : ''}`}
+        >
+            <img
+                src={item.image}
+                alt=""
+                width="640"
+                height="640"
+                loading={lead ? 'eager' : 'lazy'}
+                decoding="async"
+                className={`h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] ${lead ? 'aspect-[4/3] lg:aspect-auto lg:min-h-[26rem]' : 'aspect-[4/3]'}`}
+                style={item.imagePosition ? { objectPosition: item.imagePosition } : undefined}
+            />
+            {/* Light fade at the edge that meets the text, so the colour image blends into the card */}
+            <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${lead ? 'bg-gradient-to-t from-card/80 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-card/70' : 'bg-gradient-to-t from-card/70 via-transparent to-transparent'}`} />
+            {lead && <span className="eyebrow absolute left-4 top-4 rounded-md border border-teal/40 bg-base/80 px-2.5 py-1 text-teal backdrop-blur">Featured</span>}
+        </a>
+        <div className={`flex flex-1 flex-col p-6 ${lead ? 'justify-center md:p-8 lg:p-10' : ''}`}>
+            <p className="eyebrow mb-3 text-dim"><span className="tabular-nums">{String(index + 1).padStart(2, '0')}</span></p>
+            <h3 className={`h3 ${lead ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'}`}>{item.title}</h3>
+            <p className={`mt-3 text-muted ${lead ? 'text-base md:text-lg' : ''}`}>{item.desc}</p>
+            <div className="mt-5"><Tags tags={item.tags} /></div>
+            <ProjectLinks item={item} className={lead ? 'pt-7' : 'mt-auto pt-6'} />
         </div>
-    </Tilt>
+    </article>
 );
 
 export default ProjectCard;

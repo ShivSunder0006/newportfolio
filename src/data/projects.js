@@ -31,6 +31,7 @@ export const projects = [
     {
         title: 'FSSAI Compliance Checker',
         image: '/images/projects/fssai.webp',
+        imagePosition: 'top',
         desc: 'Food Safety Compliance Pipeline and UI redesign for rigorous standard checks.',
         tags: ['React', 'Python', 'Compliance'],
         liveDemo: 'https://huggingface.co/spaces/shivsunder0006/FSSAI',

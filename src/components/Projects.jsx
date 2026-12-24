@@ -1,58 +1,29 @@
-import { useState } from 'react';
-import { Code2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import SectionHeading from './SectionHeading';
 import ProjectCard from './ProjectCard';
-import ShowMoreButton from './ShowMoreButton';
+import Reveal from './Reveal';
 import { projects } from '../data/projects';
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.2 } },
-};
+const [lead, ...rest] = projects;
 
-const cardVariants = {
-    hidden: { opacity: 0, y: 50, rotateX: -15, scale: 0.9 },
-    visible: { opacity: 1, y: 0, rotateX: 0, scale: 1, transition: { type: 'spring', stiffness: 100, damping: 15 } },
-    exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } },
-};
+const Projects = () => (
+    <section id="projects" aria-labelledby="projects-title" className="section-pad relative">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(40rem_16rem_at_20%_0%,rgba(76,99,230,0.14),transparent_70%)]" />
+        <div className="wrap relative">
+            <SectionHeading index="01" eyebrow="Selected work" id="projects-title" className="mb-10 md:mb-12" aside="Computer vision, NLP and RAG systems, each with a live demo you can open and try.">
+                Featured Projects
+            </SectionHeading>
 
-const Projects = () => {
-    const [showAll, setShowAll] = useState(false);
-    const displayed = showAll ? projects : projects.slice(0, 4);
+            <Reveal><ProjectCard item={lead} index={0} lead /></Reveal>
 
-    return (
-        <section id="projects" className="py-20 max-w-6xl mx-auto px-6">
-            <SectionHeading>Featured Projects</SectionHeading>
-
-            <motion.div
-                className="grid grid-cols-1 md:grid-cols-2 gap-10 perspective-1000"
-                variants={containerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-100px' }}
-                layout
-            >
-                <AnimatePresence mode="popLayout">
-                    {displayed.map((p, i) => (
-                        <motion.div
-                            key={p.title}
-                            variants={cardVariants}
-                            initial="hidden"
-                            animate="visible"
-                            exit="exit"
-                            layout
-                            style={{ zIndex: projects.length - i }}
-                        >
-                            <ProjectCard item={p} Icon={Code2} />
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-            </motion.div>
-
-            {projects.length > 4 && <ShowMoreButton expanded={showAll} onClick={() => setShowAll(!showAll)} />}
-        </section>
-    );
-};
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
+                {rest.map((p, i) => (
+                    <Reveal key={p.title} delay={(i % 2) * 0.08} className="h-full">
+                        <ProjectCard item={p} index={i + 1} />
+                    </Reveal>
+                ))}
+            </div>
+        </div>
+    </section>
+);
 
 export default Projects;

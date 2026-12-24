@@ -2,12 +2,12 @@ import { Suspense, lazy } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { MDXProvider } from '@mdx-js/react';
-import { motion } from 'framer-motion';
 import 'highlight.js/styles/atom-one-dark.css';
 import MermaidChart from '../components/MermaidChart';
 import InteractiveHeatmap from '../components/InteractiveHeatmap';
+import { BaselineCnnFigure, YoloConceptFigure, ArchCompareFigure, GiouFigure, FilterSplitFigure, Figure } from '../components/figures/PlateFigures';
 import NotFound from './NotFound';
-import { blogPosts } from '../data/posts';
+import { blogPosts, formatDate } from '../data/posts';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 
 // Build the lazy components once at module level (not during render)
@@ -19,37 +19,43 @@ const postComponents = Object.fromEntries(
   ]),
 );
 
-// Custom MDX components to style the markdown using Tailwind and our theme
+// Custom MDX components: long-form serif body, sans headings, one measure
 const components = {
-  h1: (props) => <h1 className="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-indigo mb-6" {...props} />,
-  h2: (props) => <h2 className="text-3xl font-bold text-white mt-12 mb-4 border-b border-indigo-500/20 pb-2" {...props} />,
-  h3: (props) => <h3 className="text-2xl font-semibold text-gray-200 mt-8 mb-3" {...props} />,
-  p: (props) => <p className="text-lg text-gray-300 leading-relaxed mb-6" {...props} />,
-  a: (props) => <a className="text-neon-cyan hover:text-neon-indigo underline decoration-indigo-500/30 transition-colors" {...props} />,
-  ul: (props) => <ul className="list-disc list-inside space-y-2 mb-6 text-gray-300" {...props} />,
-  ol: (props) => <ol className="list-decimal list-inside space-y-2 mb-6 text-gray-300" {...props} />,
-  li: (props) => <li className="pl-2" {...props} />,
+  h1: (props) => <h2 className="h3 mb-6 mt-14 text-3xl" {...props} />,
+  h2: (props) => <h2 className="h3 mb-5 mt-16 border-t border-line pt-8 text-2xl md:text-3xl" {...props} />,
+  h3: (props) => <h3 className="h3 mb-4 mt-10 text-xl md:text-2xl" {...props} />,
+  p: (props) => <p className="mb-6 font-serif text-lg leading-[1.75] text-fg/90 md:text-xl" {...props} />,
+  a: (props) => <a className="link-draw font-semibold text-accent underline decoration-accent/40 underline-offset-4" {...props} />,
+  strong: (props) => <strong className="font-semibold text-fg" {...props} />,
+  hr: () => <hr className="my-12 border-line" />,
+  ul: (props) => <ul className="mb-6 list-disc space-y-2.5 pl-6 font-serif text-lg leading-[1.7] text-fg/90 marker:text-accent md:text-xl" {...props} />,
+  ol: (props) => <ol className="mb-6 list-decimal space-y-2.5 pl-6 font-serif text-lg leading-[1.7] text-fg/90 marker:font-sans marker:font-bold marker:text-accent md:text-xl" {...props} />,
+  li: (props) => <li className="pl-1" {...props} />,
   blockquote: (props) => (
-    <blockquote className="border-l-4 border-neon-cyan bg-card-blue/20 p-4 rounded-r-lg italic text-gray-400 my-6" {...props} />
+    <blockquote className="my-8 rounded-r-lg border-l-4 border-accent bg-card py-4 pl-6 pr-4 [&>p]:mb-0 [&>p]:text-base" {...props} />
   ),
-  pre: (props) => <pre className="bg-[#0d1117] border border-indigo-500/30 rounded-xl p-4 overflow-x-auto shadow-3d-dark my-8" {...props} />,
+  pre: (props) => <pre className="custom-scrollbar my-8 overflow-x-auto rounded-xl border border-line bg-surface p-5 text-sm leading-relaxed md:p-6" {...props} />,
   code: (props) => {
     const isInline = !props.className;
     return isInline ? (
-      <code className="bg-card-blue/50 text-neon-cyan px-1.5 py-0.5 rounded text-sm font-mono" {...props} />
+      <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.85em] text-accent" {...props} />
     ) : (
-      <code className="text-sm font-mono text-gray-300" {...props} />
+      <code className="font-mono text-sm" {...props} />
     );
   },
   img: (props) => (
-    <img className="rounded-xl shadow-3d-dark border border-indigo-500/20 max-w-full h-auto my-8 mx-auto" {...props} />
+    <img className="mx-auto my-8 h-auto max-w-full rounded-xl border border-line" {...props} />
   ),
   MermaidChart,
   InteractiveHeatmap,
-  // Allow rendering raw HTML tables
-  table: (props) => <div className="overflow-x-auto mb-8"><table className="w-full text-left border-collapse" {...props} /></div>,
-  th: (props) => <th className="border-b border-indigo-500/30 py-3 px-4 font-semibold text-white bg-card-blue/30" {...props} />,
-  td: (props) => <td className="border-b border-indigo-500/10 py-3 px-4 text-gray-300" {...props} />,
+  BaselineCnnFigure: () => <Figure caption="The baseline CNN, drawn from its code: four conv + max-pool stages, then dense layers ending in four box values."><BaselineCnnFigure /></Figure>,
+  YoloConceptFigure: () => <Figure caption="The YOLO idea in one picture. My model skips the grid and regresses a single box directly."><YoloConceptFigure /></Figure>,
+  ArchCompareFigure: () => <Figure caption="YOLOv8 versus the final custom CNN: what was kept, simplified and removed."><ArchCompareFigure /></Figure>,
+  GiouFigure: () => <Figure caption="GIoU adds the smallest enclosing box, so even disjoint boxes get a useful gradient."><GiouFigure /></Figure>,
+  FilterSplitFigure: () => <Figure caption="Effect of the coordinate filter and the resulting 70/20/10 split."><FilterSplitFigure /></Figure>,
+  table: (props) => <div className="custom-scrollbar mb-8 overflow-x-auto"><table className="w-full border-collapse text-left" {...props} /></div>,
+  th: (props) => <th className="border-b-2 border-line-strong px-4 py-3 font-bold" {...props} />,
+  td: (props) => <td className="border-b border-line px-4 py-3" {...props} />,
 };
 
 export default function BlogPost() {
@@ -61,31 +67,35 @@ export default function BlogPost() {
   if (!PostContent) return <NotFound message="That article doesn't exist." />;
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-      <Link 
-        to="/blog" 
-        className="inline-flex items-center text-gray-400 hover:text-neon-cyan transition-colors mb-8 group"
-      >
-        <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-        Back to Blog
+    <div className="wrap min-h-screen pb-20 pt-24 md:pt-32">
+      <Link to="/blog" className="mx-auto mb-6 flex min-h-[44px] w-full max-w-[48rem] items-center gap-2 text-sm font-semibold text-muted hover:text-fg">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <span className="link-draw">Back to Blog</span>
       </Link>
 
-      <motion.article 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="prose prose-invert prose-lg max-w-none"
-      >
+      <header className="mx-auto mb-10 max-w-[48rem] border-b border-line pb-8 md:mb-14">
+        {meta && (
+          <p className="eyebrow mb-5 text-dim">
+            <time dateTime={meta.date}>{formatDate(meta.date)}</time>
+            <span className="mx-3" aria-hidden="true">·</span>
+            {meta.readTime}
+          </p>
+        )}
+        <h1 className="display text-[clamp(1.85rem,4vw,2.9rem)]">{meta?.title}</h1>
+        {meta && <ul className="mt-5 flex flex-wrap gap-2">{meta.tags.map((t) => (<li key={t} className="chip">{t}</li>))}</ul>}
+      </header>
+
+      <article className="mx-auto max-w-[48rem]">
         <Suspense fallback={
-          <div className="flex items-center justify-center p-20 text-neon-cyan">
-            <Loader2 className="w-8 h-8 animate-spin" />
+          <div className="flex items-center p-10 text-accent" role="status" aria-label="Loading article">
+            <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
           </div>
         }>
           <MDXProvider components={components}>
             <PostContent components={components} />
           </MDXProvider>
         </Suspense>
-      </motion.article>
+      </article>
     </div>
   );
 }

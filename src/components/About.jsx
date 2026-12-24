@@ -1,47 +1,42 @@
-import { motion } from 'framer-motion';
-import Tilt from './SafeTilt';
+import { GraduationCap, Eye, Wrench } from 'lucide-react';
+import SectionHeading from './SectionHeading';
+import Reveal from './Reveal';
 
-const About = () => {
-    return (
-        <section id="about" className="py-20 max-w-5xl mx-auto px-6">
-            <motion.h2
-                initial={{ opacity: 0, x: -50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="text-3xl md:text-4xl font-bold mb-10 text-white flex items-center gap-4"
-            >
-                <span className="w-16 h-1 bg-neon-cyan hidden md:block rounded-full shadow-[0_0_10px_rgba(56,189,248,0.8)]"></span>
-                About Me
-            </motion.h2>
+const facts = [
+    { icon: GraduationCap, label: 'Background', text: 'Graduate of NIT Rourkela, with a foundation in competitive programming, data structures and algorithms, and web development.' },
+    { icon: Eye, label: 'Interests', text: 'Computer vision, NLP and retrieval-augmented generation, plus time-series analysis.' },
+    { icon: Wrench, label: 'How I work', text: 'Read the paper, rebuild it, and ship a demo that anyone can open. I learn quickly and enjoy turning theory into something people can use.' },
+];
 
-            <motion.div
-                initial={{ opacity: 0, y: 50, rotateX: 20 }}
-                whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
-                style={{ perspective: 1000 }}
-            >
-                <Tilt
-                    tiltMaxAngleX={5}
-                    tiltMaxAngleY={5}
-                    perspective={1000}
-                    transitionSpeed={1000}
-                    scale={1.01}
-                    gyroscope={true}
-                >
-                    <div className="bg-card-blue/50 backdrop-blur-lg border border-neon-indigo/30 rounded-2xl p-8 md:p-12 shadow-3d-dark hover:shadow-3d-indigo transition-all duration-500 transform hover:-translate-y-2 group">
-                        <p className="text-lg md:text-xl text-slate-300 leading-relaxed font-light transform-style-3d" style={{ transform: "translateZ(30px)" }}>
-                            A proud graduate of <strong className="text-neon-cyan font-semibold">NIT Rourkela</strong>, I have built a solid foundation in Competitive Programming, Data Structures & Algorithms, and Web Development.
-                            I am deeply passionate about <strong className="text-neon-cyan font-semibold">Artificial Intelligence</strong> and <strong className="text-neon-cyan font-semibold">Machine Learning</strong>.
-                            <br /><br />
-                            Whether I am building computer vision models, NLP systems, or analyzing complex time series, my true strength lies in being a quick learner and an effective problem-solver. I thrive on translating theoretical AI concepts into practical, impactful solutions.
-                        </p>
-                    </div>
-                </Tilt>
-            </motion.div>
-        </section>
-    );
-};
+const About = () => (
+    <section id="about" aria-labelledby="about-title" className="section-pad">
+        <div className="wrap grid gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-5">
+                <SectionHeading index="03" eyebrow="Background" id="about-title">About Me</SectionHeading>
+                <Reveal>
+                    <p className="mt-6 font-serif text-xl leading-relaxed text-fg md:text-2xl">
+                        I'm a machine learning engineer who likes making models <em className="text-accent not-italic">understandable</em>: building them, deploying them, and explaining how they work.
+                    </p>
+                </Reveal>
+            </div>
+
+            <ul className="grid gap-4 lg:col-span-7">
+                {facts.map((f, i) => (
+                    <Reveal as="li" key={f.label} delay={i * 0.07}>
+                        <div className="card flex gap-4 p-5 md:gap-5 md:p-6">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-raised text-accent">
+                                <f.icon className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <h3 className="eyebrow mb-1.5 text-accent">{f.label}</h3>
+                                <p className="text-muted">{f.text}</p>
+                            </div>
+                        </div>
+                    </Reveal>
+                ))}
+            </ul>
+        </div>
+    </section>
+);
 
 export default About;

@@ -1,5 +1,3 @@
-import typography from '@tailwindcss/typography'
-
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -9,19 +7,31 @@ export default {
     theme: {
         extend: {
             colors: {
-                'space-blue': '#0B1120',
-                'card-blue': '#172554',
-                'neon-cyan': '#38BDF8',
-                'neon-indigo': '#818CF8',
+                // Surfaces, darkest to lightest
+                base: '#070B19',      // page
+                surface: '#0B1124',   // alternate section bands
+                card: '#101833',      // cards, panels
+                raised: '#18234A',    // controls, hover states
+                line: '#1F2B55',      // hairlines
+                'line-strong': '#33437F',
+                // Text
+                fg: '#EAEEFB',
+                muted: '#A5AFD2',
+                dim: '#7F8AB3',
+                // Accents: blue is primary, teal marks "live / attention", amber is a rare signal
+                accent: '#8CA5FF',
+                'accent-strong': '#4C63E6',
+                teal: '#3DDBC6',
+                signal: '#FFD24A',
             },
-            boxShadow: {
-                '3d-cyan': '0 10px 15px -3px rgba(56, 189, 248, 0.5), 0 4px 6px -4px rgba(56, 189, 248, 0.5)',
-                '3d-indigo': '0 10px 15px -3px rgba(129, 140, 248, 0.5), 0 4px 6px -4px rgba(129, 140, 248, 0.5)',
-                '3d-dark': '5px 5px 15px rgba(0,0,0,0.5)',
+            fontFamily: {
+                sans: ['"Archivo Variable"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+                serif: ['"Source Serif 4 Variable"', 'Georgia', 'Cambria', 'serif'],
+                mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
             },
+            maxWidth: { page: '78rem' },
+            transitionTimingFunction: { out: 'cubic-bezier(0.22, 1, 0.36, 1)' },
         },
     },
-    plugins: [
-        typography,
-    ],
+    plugins: [],
 }

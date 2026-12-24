@@ -9,9 +9,20 @@ export default function MermaidChart({ chart }) {
     // Initialize inside useEffect to ensure it only runs on client
     mermaid.initialize({
       startOnLoad: false,
-      theme: 'dark',
-      fontFamily: 'inherit',
+      theme: 'base',
+      fontFamily: '"Archivo Variable", system-ui, sans-serif',
       securityLevel: 'strict',
+      themeVariables: {
+        primaryColor: '#18234A',
+        primaryTextColor: '#EAEEFB',
+        primaryBorderColor: '#8CA5FF',
+        lineColor: '#8CA5FF',
+        secondaryColor: '#101833',
+        tertiaryColor: '#101833',
+        textColor: '#EAEEFB',
+        edgeLabelBackground: '#101833',
+        fontSize: '15px',
+      },
     });
 
     if (ref.current && chart) {
@@ -34,16 +45,20 @@ export default function MermaidChart({ chart }) {
 
   if (error) {
     return (
-      <div className="my-8 bg-red-500/10 border border-red-500/20 p-4 rounded text-red-500 text-sm">
+      <div role="alert" className="my-10 border-l-4 border-accent bg-card p-4 text-sm font-semibold">
         {error}
       </div>
     );
   }
 
   return (
-    <div 
-      ref={ref} 
-      className="mermaid-wrapper flex justify-center overflow-x-auto my-8 bg-card-blue/20 p-6 rounded-xl border border-indigo-500/20 shadow-3d-dark text-gray-300 min-h-[100px]"
-    />
+    <figure className="my-12 md:-mx-6">
+      <div
+        ref={ref}
+        role="img"
+        aria-label="Flowchart diagram"
+        className="custom-scrollbar flex min-h-[100px] justify-center overflow-x-auto border border-line bg-card rounded-xl p-6 md:p-10"
+      />
+    </figure>
   );
 }

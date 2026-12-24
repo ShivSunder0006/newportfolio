@@ -1,52 +1,35 @@
-import { motion } from 'framer-motion';
-import Tilt from './SafeTilt';
+import { Code2, BrainCircuit, MessagesSquare, ScanEye, Wrench } from 'lucide-react';
 import SectionHeading from './SectionHeading';
+import Reveal from './Reveal';
 import { skillGroups } from '../data/skills';
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-};
-
-const itemVariants = {
-    hidden: { opacity: 0, scale: 0.5, z: -50, rotateX: 45 },
-    visible: { opacity: 1, scale: 1, z: 0, rotateX: 0, transition: { type: 'spring', stiffness: 150, damping: 10 } },
-};
+const icons = { Languages: Code2, 'ML / Deep Learning': BrainCircuit, 'GenAI & NLP': MessagesSquare, 'Computer Vision & OCR': ScanEye, 'Tools & Web': Wrench };
+// Bento spans on a 6-column grid (lg), so the cards are not all the same size
+const spans = ['lg:col-span-2', 'lg:col-span-4', 'lg:col-span-4', 'lg:col-span-2', 'lg:col-span-6'];
 
 const Skills = () => (
-    <section id="skills" className="py-20 max-w-5xl mx-auto px-6 overflow-hidden">
-        <SectionHeading align="right" color="indigo">My Arsenal</SectionHeading>
-
-        <div className="space-y-8">
-            {skillGroups.map((group) => (
-                <div key={group.title}>
-                    <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3 md:text-right">{group.title}</h3>
-                    <motion.div
-                        className="flex flex-wrap gap-4 md:justify-end perspective-1000"
-                        variants={containerVariants}
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, margin: '-50px' }}
-                    >
-                        {group.skills.map((skill) => (
-                            <motion.div key={skill.name} variants={itemVariants} style={{ transformStyle: 'preserve-3d' }}>
-                                <Tilt tiltMaxAngleX={15} tiltMaxAngleY={15} perspective={800} transitionSpeed={1500} scale={1.1}>
-                                    <span
-                                        className="px-5 py-2.5 bg-card-blue text-slate-300 text-sm font-semibold rounded-full border border-slate-700/80 shadow-3d-dark hover-3d press-effect cursor-default select-none group relative overflow-hidden flex items-center gap-2 hover:border-neon-cyan/50 hover:text-white transition-colors transform-style-3d bg-opacity-80 backdrop-blur-sm"
-                                        style={{ transform: 'translateZ(20px)' }}
-                                    >
-                                        <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-neon-cyan/20 to-neon-indigo/20 transform -translate-x-full group-hover:translate-x-full transition-transform duration-500 ease-in-out"></span>
-                                        <div className="relative z-10 group-hover:scale-110 transition-transform duration-300" style={{ transform: 'translateZ(30px)' }}>
-                                            {skill.icon}
-                                        </div>
-                                        <span className="relative z-10" style={{ transform: 'translateZ(10px)' }}>{skill.name}</span>
-                                    </span>
-                                </Tilt>
-                            </motion.div>
-                        ))}
-                    </motion.div>
-                </div>
-            ))}
+    <section id="skills" aria-labelledby="skills-title" className="section-pad">
+        <div className="wrap">
+            <SectionHeading index="05" eyebrow="Toolkit" id="skills-title" className="mb-10" aside="What I reach for, grouped by the kind of problem.">
+                My Arsenal
+            </SectionHeading>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+                {skillGroups.map((group, i) => {
+                    const Icon = icons[group.title] ?? Wrench;
+                    return (
+                        <Reveal key={group.title} delay={(i % 2) * 0.06} className={spans[i] ?? 'lg:col-span-3'}>
+                            <section aria-label={group.title} className="card h-full p-5 md:p-6">
+                                <h3 className="eyebrow mb-4 flex items-center gap-2.5 text-accent">
+                                    <Icon className="h-4 w-4" aria-hidden="true" />{group.title}
+                                </h3>
+                                <ul className="flex flex-wrap gap-2">
+                                    {group.skills.map((s) => (<li key={s} className="chip text-[0.8125rem] text-fg/90">{s}</li>))}
+                                </ul>
+                            </section>
+                        </Reveal>
+                    );
+                })}
+            </div>
         </div>
     </section>
 );

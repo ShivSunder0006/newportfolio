@@ -1,7 +1,8 @@
 export const papers = [
     {
         title: 'ResNet 18 Architecture',
-        image: '/images/projects/resnet_paper.webp',
+        figure: 'resnet',
+        preview: 'The identity shortcut carries x around two layers and adds it back as F(x) + x.',
         desc: 'An interactive replication of Deep Residual Learning for Image Recognition, demonstrating identity shortcut connections.',
         tags: ['Computer Vision', 'PyTorch', 'CNN', 'Deep Learning'],
         liveDemo: 'https://huggingface.co/spaces/shivsunder0006/ResNet18',
@@ -9,7 +10,8 @@ export const papers = [
     },
     {
         title: 'Attention Is All You Need',
-        image: '/images/projects/attention_paper.webp',
+        figure: 'attention',
+        preview: 'Each attention head scores Q against K, and the heads are concatenated and projected.',
         desc: 'Interactive visualization of the Transformer architecture, showcasing the multi-head self-attention mechanisms and encoder-decoder stack.',
         tags: ['NLP', 'Transformers', 'PyTorch', 'Attention'],
         liveDemo: 'https://huggingface.co/spaces/shivsunder0006/AIAYN',
@@ -17,8 +19,8 @@ export const papers = [
     },
     {
         title: 'LoRA: Low-Rank Adaptation',
-        // TODO: replace with a screenshot of the LoRA Space (currently reuses the ResNet image)
-        image: '/images/projects/resnet_paper.webp',
+        figure: 'lora',
+        preview: 'The frozen weight W stays put; only the small low-rank matrices B and A are trained.',
         desc: 'Interactive visualization and implementation of Low-Rank Adaptation of Large Language Models.',
         tags: ['LLM', 'Fine-Tuning', 'Transformers'],
         liveDemo: 'https://huggingface.co/spaces/shivsunder0006/LoRA',

@@ -4,12 +4,11 @@ import useDocumentMeta from '../hooks/useDocumentMeta';
 export default function NotFound({ message = "The page you're looking for doesn't exist." }) {
     useDocumentMeta('Page not found');
     return (
-        <div className="min-h-screen pt-32 pb-20 px-6 max-w-2xl mx-auto text-center">
-            <h1 className="text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-indigo mb-4">404</h1>
-            <p className="text-xl text-slate-400 mb-8">{message}</p>
-            <Link to="/" className="inline-block px-8 py-3 bg-card-blue border-2 border-neon-cyan text-neon-cyan font-bold rounded-xl shadow-3d-cyan hover-3d press-effect">
-                Back to Home
-            </Link>
+        <div className="wrap min-h-[80vh] pb-24 pt-40">
+            <p className="eyebrow mb-6 text-muted">Error</p>
+            <h1 className="display text-[clamp(5rem,16vw,10rem)] text-accent">404</h1>
+            <p className="mt-6 max-w-md text-xl text-muted">{message}</p>
+            <Link to="/" className="btn btn-primary mt-10">Back to Home</Link>
         </div>
     );
 }

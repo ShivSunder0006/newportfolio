@@ -1,116 +1,86 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useRef } from 'react';
+import data from '../data/attention.json';
 
-const defaultWords = ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "tired"];
+const { words, matrix } = data;
+const HERE = { i: words.indexOf('it'), j: words.indexOf('animal') };
 
-const generateMockAttention = (words) => {
-  const n = words.length;
-  const matrix = Array(n).fill(0).map(() => Array(n).fill(0));
-  for (let i = 0; i < n; i++) {
-    let sum = 0;
-    for (let j = 0; j < n; j++) {
-      let val = Math.random() * 0.3; 
-      if (i === j) val += 0.5; 
-      if (i === 7 && j === 1) val += 0.8; 
-      if (i === 7 && j === 5) val += 0.2; 
-      matrix[i][j] = val;
-      sum += val;
-    }
-    for (let j = 0; j < n; j++) {
-      matrix[i][j] /= sum;
-    }
-  }
-  return matrix;
-};
-
+// A word-by-word attention grid. One tab stop, arrow keys move between cells; mouse hover or tap also select.
 export default function InteractiveHeatmap() {
-  const [words] = useState(defaultWords);
-  const [attentionMatrix] = useState(() => generateMockAttention(defaultWords));
-  const [hoveredRow, setHoveredRow] = useState(null);
-  const [hoveredCol, setHoveredCol] = useState(null);
+  const [cell, setCell] = useState(HERE);
+  const cells = useRef({});
+  const n = words.length;
+
+  const move = (e, i, j) => {
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const ni = Math.min(n - 1, Math.max(0, i + d[0]));
+    const nj = Math.min(n - 1, Math.max(0, j + d[1]));
+    setCell({ i: ni, j: nj });
+    cells.current[`${ni}-${nj}`]?.focus();
+  };
+
+  const max = Math.max(...matrix.flat());
+  const weight = matrix[cell.i][cell.j];
 
   return (
-    <div className="my-8 bg-card-blue/30 p-6 rounded-xl border border-indigo-500/20 shadow-3d-dark w-full overflow-hidden flex flex-col items-center">
-      <h3 className="text-xl md:text-2xl font-bold text-white mb-2 text-center">Interactive Attention Map</h3>
-      <p className="text-sm text-gray-400 mb-8 text-center italic">Hover over cells to view attention weights for "The animal didn't cross the street because it was too tired."</p>
-      
-      <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
-        <div className="flex flex-col min-w-max items-center">
-          
-          <div className="flex mb-2">
-            <div className="w-16 h-8 mr-2"></div>
-            {words.map((word, j) => (
-              <div 
-                key={`h-${j}`} 
-                className={`w-10 flex items-end justify-center px-1 pb-1 transition-colors duration-200 cursor-default ${
-                  hoveredCol === j ? 'text-neon-cyan font-bold' : 'text-gray-400'
-                }`}
-                style={{ height: '80px', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+    <figure className="my-12 rounded-xl border border-line bg-card p-6 md:-mx-6 md:p-10">
+      <figcaption className="mb-8">
+        <p className="h3 text-xl">Interactive Attention Map</p>
+        <p className="mt-2 max-w-2xl text-sm text-muted">
+          {data.caption} Select a cell (hover, tap, or use the arrow keys) to read the weight each word on the row gives the word on the column.
+        </p>
+      </figcaption>
+
+      <div className="custom-scrollbar overflow-x-auto pb-3">
+        <div role="grid" aria-label="Attention weights between words" className="mx-auto w-max">
+          <div role="row" className="flex">
+            <div className="w-20 shrink-0" />
+            {words.map((w, j) => (
+              <div
+                key={j}
+                role="columnheader"
+                className={`flex h-20 w-10 items-end justify-center pb-1 text-xs [writing-mode:vertical-rl] rotate-180 ${cell.j === j ? 'font-bold text-accent' : 'text-muted'}`}
               >
-                <span className="text-xs">{word}</span>
+                {w}
               </div>
             ))}
           </div>
-
-          <div className="flex flex-col space-y-1">
-            {words.map((word, i) => (
-              <div key={`row-${i}`} className="flex items-center">
-                <div 
-                  className={`w-16 pr-3 text-right text-xs truncate transition-colors duration-200 cursor-default ${
-                    hoveredRow === i ? 'text-neon-cyan font-bold' : 'text-gray-400'
-                  }`}
-                >
-                  {word}
-                </div>
-                
-                <div className="flex space-x-1">
-                  {words.map((_, j) => {
-                    const weight = attentionMatrix[i][j];
-                    const intensity = Math.min(1, weight * 2.5); // Boost visual intensity
-                    
-                    const isHovered = hoveredRow === i || hoveredCol === j;
-                    const isExactHover = hoveredRow === i && hoveredCol === j;
-                    
-                    return (
-                      <motion.div
-                        key={`cell-${i}-${j}`}
-                        className={`w-10 h-10 rounded cursor-crosshair flex items-center justify-center relative group
-                          ${isExactHover ? 'ring-2 ring-neon-cyan z-10' : ''}
-                          ${isHovered && !isExactHover ? 'ring-1 ring-indigo-500/30' : ''}
-                        `}
-                        style={{
-                          backgroundColor: `rgba(99, 102, 241, ${intensity})`
-                        }}
-                        onMouseEnter={() => {
-                          setHoveredRow(i);
-                          setHoveredCol(j);
-                        }}
-                        onMouseLeave={() => {
-                          setHoveredRow(null);
-                          setHoveredCol(null);
-                        }}
-                        whileHover={{ scale: 1.15 }}
-                      >
-                        <div className="opacity-0 group-hover:opacity-100 absolute bottom-[110%] left-1/2 -translate-x-1/2 bg-[#0d1117]/95 border border-indigo-500/50 backdrop-blur pb-1 pt-1 px-2 rounded 
-                                        text-[11px] text-white font-mono shadow-xl transition-opacity duration-150 pointer-events-none z-50 whitespace-nowrap">
-                          {weight.toFixed(3)}
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-
+          {words.map((w, i) => (
+            <div role="row" key={i} className="flex">
+              <div role="rowheader" className={`w-20 shrink-0 truncate pr-3 text-right text-xs leading-10 ${cell.i === i ? 'font-bold text-accent' : 'text-muted'}`}>{w}</div>
+              {words.map((_, j) => {
+                const v = matrix[i][j];
+                const on = cell.i === i && cell.j === j;
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    role="gridcell"
+                    ref={(el) => { cells.current[`${i}-${j}`] = el; }}
+                    tabIndex={on ? 0 : -1}
+                    aria-label={`${w} attends to ${words[j]}: ${v.toFixed(3)}`}
+                    onPointerEnter={(e) => { if (e.pointerType === 'mouse') setCell({ i, j }); }}
+                    onClick={() => setCell({ i, j })}
+                    onFocus={() => setCell({ i, j })}
+                    onKeyDown={(e) => move(e, i, j)}
+                    className={`h-10 w-10 cursor-crosshair border border-base ${on ? 'outline outline-2 -outline-offset-2 outline-white' : ''}`}
+                    style={{ backgroundColor: `rgba(108, 140, 255, ${Math.min(1, v / max)})` }}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
-      
-      <div className="flex justify-between items-center w-full max-w-sm mt-8 border-t border-indigo-500/20 pt-4">
-        <span className="text-xs text-gray-500 uppercase tracking-widest font-semibold">Low</span>
-        <div className="flex-grow h-2 mx-4 rounded-full bg-gradient-to-r from-[rgba(99,102,241,0.1)] to-[rgba(99,102,241,1)]"></div>
-        <span className="text-xs text-indigo-400 uppercase tracking-widest font-semibold">High</span>
+
+      <p aria-live="polite" className="mt-6 border-t border-line pt-4 text-base">
+        <span className="font-bold">{words[cell.i]}</span> attends to <span className="font-bold">{words[cell.j]}</span>
+        <span className="ml-3 font-mono text-accent">{weight.toFixed(3)}</span>
+      </p>
+      <div className="mt-4 flex max-w-sm items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted" aria-hidden="true">
+        Low <span className="h-2 flex-1" style={{ background: 'linear-gradient(to right, rgba(108,140,255,0.05), rgb(108,140,255))' }} /> High
       </div>
-    </div>
+    </figure>
   );
 }

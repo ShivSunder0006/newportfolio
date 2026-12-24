@@ -1,104 +1,89 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { m } from 'framer-motion';
+import { ArrowDown, Mail } from 'lucide-react';
+import AttentionHeadline from './AttentionHeadline';
+import NeuralField from './NeuralField';
+import { projects } from '../data/projects';
+import { papers } from '../data/papers';
+import { experiences } from '../data/experience';
 
+const stats = [
+    { n: projects.length, label: 'shipped projects' },
+    { n: papers.length, label: 'paper visualizations' },
+    { n: experiences.length, label: 'engineering internships' },
+];
 
-const HeroBackground3D = lazy(() => import('./HeroBackground3D'));
+const Hero = () => (
+    <section id="hero" className="relative overflow-hidden">
+        {/* Layered background: glow, grid, neural field */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60rem_36rem_at_78%_30%,rgba(76,99,230,0.28),transparent_70%),radial-gradient(40rem_28rem_at_8%_90%,rgba(61,219,198,0.10),transparent_70%)]" />
+        <div aria-hidden="true" className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_at_50%_35%,black,transparent_75%)]" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-base" />
+        <NeuralField className="[mask-image:linear-gradient(to_bottom,black_55%,transparent)]" />
 
-const Hero = () => {
-    const reducedMotion = useReducedMotion();
-    const [showBackground, setShowBackground] = useState(false);
-
-    // Only mount the heavy 3D starfield on wide screens, after first paint, and when motion is allowed
-    useEffect(() => {
-        if (reducedMotion || !window.matchMedia('(min-width: 768px)').matches) return;
-        const id = 'requestIdleCallback' in window
-            ? window.requestIdleCallback(() => setShowBackground(true))
-            : setTimeout(() => setShowBackground(true), 300);
-        return () => ('cancelIdleCallback' in window ? window.cancelIdleCallback(id) : clearTimeout(id));
-    }, [reducedMotion]);
-
-    // 3D Text Animation Variants
-    const textVariants = {
-        hidden: { opacity: 0, z: -100, rotateX: 20 },
-        visible: {
-            opacity: 1,
-            z: 0,
-            rotateX: 0,
-            transition: { duration: 0.8, ease: "easeOut", staggerChildren: 0.2 }
-        }
-    };
-
-    // Child element variants for staggering
-    const itemVariants = {
-        hidden: { opacity: 0, y: 30 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-    };
-
-    // 3D Image Animation Variants
-    const imageVariants = {
-        hidden: { opacity: 0, scale: 0.8, rotateY: -30, rotateZ: -10 },
-        visible: {
-            opacity: 1,
-            scale: 1,
-            rotateY: 0,
-            rotateZ: 0,
-            transition: { duration: 1, delay: 0.3, type: "spring", stiffness: 50 }
-        }
-    };
-
-    return (
-        <section id="hero" className="relative min-h-screen flex items-center justify-center pt-20 perspective-1000 overflow-hidden">
-            {showBackground && (
-                <Suspense fallback={null}>
-                    <HeroBackground3D />
-                </Suspense>
-            )}
-            <div className="relative z-10 grid md:grid-cols-2 gap-12 items-center max-w-7xl mx-auto px-6 w-full">
-                <motion.div
-                    className="space-y-6 z-10"
-                    variants={textVariants}
-                    initial="hidden"
-                    animate="visible"
-                    style={{ transformStyle: "preserve-3d" }}
+        <div className="wrap relative grid items-center gap-12 pb-16 pt-28 md:pb-20 lg:min-h-[min(100svh,50rem)] lg:grid-cols-12 lg:gap-8 lg:pb-20 lg:pt-28">
+            <div className="lg:col-span-7">
+                <m.p
+                    className="eyebrow mb-5 inline-flex items-center gap-2.5 rounded-full border border-line-strong bg-card/70 px-3.5 py-1.5 text-muted backdrop-blur"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5 }}
                 >
-                    <motion.p variants={itemVariants} className="text-neon-cyan font-semibold tracking-wider uppercase text-sm">
-                        Welcome to my universe
-                    </motion.p>
-                    <motion.h1 variants={itemVariants} className="text-5xl md:text-7xl font-extrabold text-white leading-tight drop-shadow-[4px_4px_0px_rgba(23,37,84,1)]">
-                        Hi, I'm <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-indigo filter drop-shadow-[0_0_10px_rgba(56,189,248,0.3)]">Shiv Sunder Pradhan</span>, <br />
-                        a Machine Learning Engineer.
-                    </motion.h1>
-                    <motion.p variants={itemVariants} className="text-xl text-slate-400 max-w-lg leading-relaxed">
-                        Passionate about developing intelligent systems and solving real-world problems through AI.
-                    </motion.p>
-                    <motion.div variants={itemVariants} className="flex gap-4 pt-4">
-                        <a href="#projects" className="px-8 py-3 bg-card-blue border-2 border-neon-cyan text-neon-cyan font-bold rounded-xl shadow-3d-cyan hover-3d press-effect">
-                            View Work
-                        </a>
-                        <a href="#contact" className="px-8 py-3 bg-neon-indigo text-space-blue font-bold rounded-xl shadow-3d-indigo hover-3d press-effect">
-                            Contact Me
-                        </a>
-                    </motion.div>
-                </motion.div>
+                    <span className="h-2 w-2 rounded-full bg-teal shadow-[0_0_8px_#3DDBC6]" aria-hidden="true" />
+                    Machine Learning Engineer · NIT Rourkela
+                </m.p>
 
-                <motion.div
-                    className="relative flex justify-center items-center perspective-1000"
-                    variants={imageVariants}
-                    initial="hidden"
-                    animate="visible"
-                >
-                    <motion.div
-                        className="w-72 h-72 md:w-96 md:h-96 rounded-full border-4 border-neon-cyan/50 shadow-[0_0_50px_rgba(56,189,248,0.4)] flex items-center justify-center overflow-hidden relative group"
-                        whileHover={{ scale: 1.05, boxShadow: "0 0 80px rgba(56,189,248,0.6)" }}
-                        transition={{ type: "spring", stiffness: 300 }}
-                    >
-                        <img src="/images/avatar.webp" alt="Shiv Sunder Pradhan" width="597" height="896" fetchpriority="high" className="w-full h-full object-cover object-top transform transition-transform duration-700 group-hover:scale-110" />
-                        <div className="absolute inset-0 bg-neon-cyan/10 mix-blend-overlay rounded-full pointer-events-none group-hover:bg-neon-cyan/20 transition-all duration-300"></div>
-                    </motion.div>
-                </motion.div>
+                <AttentionHeadline />
+
+                <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted md:text-xl">
+                    I build <span className="text-fg">computer vision</span>, <span className="text-fg">NLP</span> and <span className="text-fg">RAG</span> systems,
+                    and rebuild landmark papers as interactive visualizations you can explore.
+                </p>
+
+                <div className="mt-8 flex flex-wrap gap-3">
+                    <a href="#projects" className="btn btn-primary min-h-[48px] px-6">
+                        View Work <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                    <a href="#contact" className="btn btn-ghost min-h-[48px] px-6">
+                        <Mail className="h-4 w-4" aria-hidden="true" /> Contact Me
+                    </a>
+                </div>
+
+                <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-6">
+                    {stats.map((s) => (
+                        <div key={s.label} className="flex items-baseline gap-2.5">
+                            <dt className="sr-only">{s.label}</dt>
+                            <dd className="text-2xl font-semibold tabular-nums text-fg" aria-hidden="true">{String(s.n).padStart(2, '0')}</dd>
+                            <dd className="text-sm text-muted">{s.label}</dd>
+                        </div>
+                    ))}
+                </dl>
             </div>
-        </section>
-    );
-};
+
+            <m.div
+                className="relative mx-auto w-[min(15rem,60vw)] sm:w-[min(18rem,50vw)] lg:col-span-5 lg:w-full lg:max-w-[21rem] lg:justify-self-center"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            >
+                {/* Soft glow, offset outline and the framed portrait */}
+                <div aria-hidden="true" className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-accent-strong/45 via-accent-strong/10 to-teal/25 blur-2xl" />
+                <div aria-hidden="true" className="absolute inset-0 translate-x-3.5 translate-y-3.5 rounded-3xl border border-teal/40" />
+                <div className="relative rounded-3xl border border-line-strong bg-card p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]">
+                    <img
+                        src="/images/avatar.webp"
+                        alt="Shiv Sunder Pradhan"
+                        width="597"
+                        height="896"
+                        fetchPriority="high"
+                        className="block h-auto w-full rounded-[1.25rem]"
+                    />
+                </div>
+                <span className="chip absolute -left-3 top-8 bg-card/90 backdrop-blur sm:-left-6" aria-hidden="true">Computer Vision</span>
+                <span className="chip absolute -right-2 top-1/2 bg-card/90 text-teal backdrop-blur sm:-right-6" aria-hidden="true">RAG</span>
+                <span className="chip absolute -left-2 bottom-10 bg-card/90 backdrop-blur sm:-left-5" aria-hidden="true">NLP</span>
+            </m.div>
+        </div>
+    </section>
+);
 
 export default Hero;

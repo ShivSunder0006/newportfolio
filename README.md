@@ -2,7 +2,9 @@
 
 Personal portfolio of Shiv Sunder Pradhan: a React single-page app with a blog written in MDX.
 
-**Stack:** React 19, Vite, Tailwind CSS, framer-motion, react-three-fiber (hero starfield), MDX, Mermaid, EmailJS. Deployed on Netlify.
+**Stack:** React 19, Vite, Tailwind CSS, framer-motion (`LazyMotion`), MDX, Mermaid, EmailJS. Type is self-hosted via Fontsource (Archivo, Source Serif 4). Deployed on Netlify.
+
+**Design:** one cobalt (`#3F48A7`, sampled from the portrait backdrop) on white, a single yellow `signal` accent used only for the attention arcs, focus rings and text selection. Tokens live in `tailwind.config.js`; shared classes (`.display`, `.eyebrow`, `.wrap`, `.link-draw`, `.btn-*`) in `src/index.css`.
 
 ## Scripts
 
@@ -26,7 +28,9 @@ VITE_EMAILJS_PUBLIC_KEY=...
 
 ## Editing content
 
-All page content lives in `src/data/`: `projects.js`, `papers.js`, `experience.jsx`, `skills.jsx`, `certs.jsx`, `posts.js`.
+All page content lives in `src/data/`: `projects.js`, `papers.js`, `experience.js`, `skills.js`, `certs.js`, `posts.js`, `links.js`. Each paper in `papers.js` names a `figure` (`resnet`, `attention` or `lora`), drawn as SVG in `src/components/figures/`.
+
+`attention.json` holds the heatmap weights used in the blog post (BERT-base, one hand-picked head). It was produced offline with a small numpy forward pass and is not computed at runtime.
 
 ### Adding a blog post
 
