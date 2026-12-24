@@ -1,29 +1,45 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import 'highlight.js/styles/atom-one-dark.css';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import CustomCursor from './components/CustomCursor';
 import ScrollProgress from './components/ScrollProgress';
+import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
-import BlogList from './pages/BlogList';
-import BlogPost from './pages/BlogPost';
+import NotFound from './pages/NotFound';
+
+const BlogList = lazy(() => import('./pages/BlogList'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
 
 function App() {
   return (
     <Router>
-      <div className="bg-space-blue min-h-screen font-sans selection:bg-neon-cyan selection:text-space-blue w-full overflow-hidden">
-        <CustomCursor />
-        <ScrollProgress />
-        <Navbar />
-        <main className="w-full flex-grow">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/blog" element={<BlogList />} />
-            <Route path="/blog/:slug" element={<BlogPost />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="min-h-screen w-full overflow-x-clip bg-base text-fg">
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-signal focus:px-4 focus:py-2 focus:font-semibold focus:text-base"
+            >
+              Skip to content
+            </a>
+            <ScrollToTop />
+            <ScrollProgress />
+            <Navbar />
+            <main id="main" className="w-full">
+              <Suspense fallback={<div className="min-h-screen" />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/blog" element={<BlogList />} />
+                  <Route path="/blog/:slug" element={<BlogPost />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </main>
+            <Footer />
+          </div>
+        </MotionConfig>
+      </LazyMotion>
     </Router>
   );
 }

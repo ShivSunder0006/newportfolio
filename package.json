@@ -11,23 +11,19 @@
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@mdx-js/react": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.5.0",
-    "@tailwindcss/typography": "^0.5.19",
     "framer-motion": "^12.34.3",
     "highlight.js": "^11.11.1",
     "lucide-react": "^0.575.0",
     "mermaid": "^11.13.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-force-graph-2d": "^1.29.1",
-    "react-parallax-tilt": "^1.7.319",
     "react-router-dom": "^7.13.2",
     "rehype-highlight": "^7.0.2",
-    "remark-gfm": "^4.0.1",
-    "three": "^0.183.2"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -41,9 +37,6 @@
     "globals": "^16.5.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.19",
-    "vite": "^8.0.0-beta.13"
-  },
-  "overrides": {
-    "vite": "^8.0.0-beta.13"
+    "vite": "^8.4.4"
   }
 }

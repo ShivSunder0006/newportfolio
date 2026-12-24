@@ -1,6 +1,11 @@
+import SocialLinks from './SocialLinks';
+
 const Footer = () => (
-    <footer className="text-center py-8 text-slate-500 text-sm border-t border-card-blue mt-20">
-        <p>© {new Date().getFullYear()} Shiv Sunder Pradhan. Designed with a 3D Blueish Theme.</p>
+    <footer className="border-t border-line bg-surface">
+        <div className="wrap flex flex-col gap-4 py-6 text-sm text-muted md:flex-row md:items-center md:justify-between">
+            <p>© {new Date().getFullYear()} Shiv Sunder Pradhan. Built with React, Vite & Tailwind.</p>
+            <SocialLinks />
+        </div>
     </footer>
 );
 

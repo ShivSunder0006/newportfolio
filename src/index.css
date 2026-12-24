@@ -3,51 +3,129 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+    background: #070B19;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
   body {
-    @apply bg-space-blue text-slate-200 overflow-x-hidden antialiased selection:bg-neon-cyan selection:text-space-blue;
+    @apply bg-base text-fg font-sans antialiased overflow-x-hidden;
+    font-size: 1rem;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
   }
+
+  html.fonts-pending #root { opacity: 0; }
+  #root { transition: opacity 120ms ease-out; }
+
+  section[id] { scroll-margin-top: 4rem; }
+
+  ::selection { background: #FFD24A; color: #070B19; }
+
+  :focus-visible {
+    outline: 2px solid #9DB4FF;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p { text-wrap: pretty; }
 }
 
-/* Custom utility for active 3D press effect */
-@layer utilities {
-  .press-effect {
-    @apply transition-all duration-150 active:translate-y-1 active:shadow-sm;
+@layer components {
+  /* Type scale: one face (Archivo) for headings and body, mono for labels */
+  .display {            /* hero headline */
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+  .h2 {                 /* section headings */
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.15;
+    font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  }
+  .h3 {                 /* card and project titles */
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.25;
+  }
+  .eyebrow {            /* small mono labels */
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
-  .hover-3d {
-    @apply hover:-translate-y-1 hover:shadow-3d-cyan transition-all duration-300;
+  .wrap { @apply mx-auto w-full max-w-page px-5 sm:px-8 lg:px-12; }
+  .section-pad { @apply py-16 md:py-24; }
+
+  /* Surfaces */
+  .card {
+    background: linear-gradient(180deg, rgba(24, 35, 74, 0.55), rgba(16, 24, 51, 0.92));
+    border: 1px solid #1F2B55;
+    border-radius: 1rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 48px -28px rgba(0, 0, 0, 0.7);
+  }
+  .card-lift {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 240ms ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: #33437F;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 56px -26px rgba(76, 99, 230, 0.45);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-lift:hover { transform: none; }
   }
 
-  /* 3D Core Utilities Needed for Parallax/Depth */
-  .perspective-1000 {
-    perspective: 1000px;
+  /* Faint engineering grid, used behind hero and figure panels */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(140, 165, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140, 165, 255, 0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
-  .transform-style-3d {
-    transform-style: preserve-3d;
+  .chip {
+    @apply inline-flex items-center rounded-md border border-line-strong/70 bg-raised/60 px-2.5 py-1 text-xs font-medium text-muted;
   }
 
-  .skeleton {
-    @apply relative overflow-hidden bg-slate-800/50 rounded-md;
+  /* Underline that draws from the left on hover/focus */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    transition: background-size 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+  a:hover .link-draw, a:focus-visible .link-draw, .link-draw:hover { background-size: 100% 1px; }
 
-  .skeleton::after {
-    @apply absolute inset-0 content-[''];
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(56, 189, 248, 0.05),
-      transparent
-    );
-    animation: shimmer 2s infinite;
+  /* Buttons */
+  .btn {
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
+  .btn:active { transform: translateY(1px) scale(0.99); }
+  .btn-primary {
+    @apply bg-accent-strong text-white;
+    box-shadow: 0 8px 24px -8px rgba(76, 99, 230, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .btn-primary:hover { @apply bg-[#5C72F2]; }
+  .btn-ghost { @apply border border-line-strong bg-card/60 text-fg; }
+  .btn-ghost:hover { @apply border-accent/60 bg-raised; }
+  .btn-sm { @apply min-h-[40px] px-4; }
 }
 
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
+/* Highlighted code and MDX content */
+.custom-scrollbar::-webkit-scrollbar { height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #33437F; border-radius: 3px; }
+
+/* Syntax highlighting: let the code block's own background show through */
+.hljs { background: transparent !important; padding: 0 !important; }

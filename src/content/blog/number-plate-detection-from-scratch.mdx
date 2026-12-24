@@ -1,0 +1,456 @@
+An engineering journey through CNNs, object detection, dataset refinement, architectural optimization and computational constraints.
+
+![Number plate detections on two vehicles, each with a bounding box and confidence score](/images/blog/npd-hero.webp)
+
+*Illustrative render of the detector's output: a bounding box and a confidence score on every plate.*
+
+## 01. The Motivation
+
+Building an object detection model today is relatively straightforward if you rely on existing pretrained architectures. Frameworks and models like YOLO have made it possible to achieve impressive results without necessarily understanding everything happening underneath.
+
+However, I wanted to approach the problem differently.
+
+Rather than simply fine-tuning an existing model, I wanted to understand what actually goes into building an object detection system from scratch.
+
+How does a neural network learn to localize an object? How do architectural decisions affect its performance? How important is the dataset compared to the model itself? And, more importantly, how much can be achieved with limited computational resources?
+
+I chose number plate detection as the problem to explore these questions.
+
+The objective was not necessarily to outperform existing state-of-the-art models, but to understand the engineering process behind them by building, experimenting with and refining my own implementation.
+
+> **Live demo:** [huggingface.co/spaces/shivsunder0006/npds](https://huggingface.co/spaces/shivsunder0006/npds)
+
+## 02. Working Within Hardware Constraints
+
+One of the defining constraints of this project was my hardware. I planned to train the entire model on my local machine rather than relying on cloud GPUs or expensive computational infrastructure.
+
+| Component | Specification |
+| --- | --- |
+| VRAM | 4 GB |
+| System RAM | 16 GB |
+| Training environment | Local machine |
+| Input resolution | 256 × 256 × 3 |
+
+This meant I had to be conscious of the computational cost of every architectural decision.
+
+Increasing the input resolution, adding convolutional layers or expanding the number of feature channels could potentially improve the model's learning capacity. However, these changes would also increase memory consumption and training time.
+
+The challenge was therefore not just building a working model, but building one that I could realistically train and iterate on.
+
+## 03. Starting Simple: The Baseline CNN
+
+Before attempting to implement a complete object detection architecture, I started with a relatively simple convolutional neural network.
+
+The initial model accepted images of size 256 × 256 and stacked convolution and max-pooling stages. The idea was to develop an intuitive understanding of how convolutional networks extract spatial features from images.
+
+At this stage, I was primarily interested in understanding:
+
+- Feature extraction through convolution.
+- Spatial dimensionality reduction.
+- The relationship between network depth and feature representation.
+- The effect of pooling on spatial information.
+- How input resolution affects computational requirements.
+
+```python
+def build_cnn_model(input_shape):
+    """Builds a simple CNN for bounding box regression."""
+    model = models.Sequential([
+        layers.Input(shape=input_shape),
+        layers.Conv2D(32, (3, 3), activation='relu', padding='same'),
+        layers.MaxPooling2D((2, 2)),
+        layers.Conv2D(64, (3, 3), activation='relu', padding='same'),
+        layers.MaxPooling2D((2, 2)),
+        layers.Conv2D(128, (3, 3), activation='relu', padding='same'),
+        layers.MaxPooling2D((2, 2)),
+        layers.Conv2D(256, (3, 3), activation='relu', padding='same'),
+        layers.MaxPooling2D((2, 2)),
+        layers.Flatten(),
+        layers.Dense(512, activation='relu'),
+        layers.Dropout(0.5),
+        layers.Dense(256, activation='relu'),
+        layers.Dropout(0.5),
+        layers.Dense(4, activation='sigmoid')
+    ])
+    return model
+```
+
+Here is that same code drawn out. Each convolution keeps the spatial size (`padding='same'`) and adds channels, and each max-pool halves the height and width, so a 256 × 256 image ends up as a 16 × 16 × 256 volume before it is flattened into 65,536 values.
+
+<BaselineCnnFigure />
+
+Starting with a simple architecture allowed me to experiment without introducing too many variables at once.
+
+However, extracting meaningful features from an image is only one part of object detection. The model also needs to learn where the object is located. This baseline has real limitations:
+
+- **It assumes one plate per image.** A single four-value output cannot detect multiple plates or handle more complex scenes.
+- **It loses image detail.** Resizing every image to a fixed, small resolution (224 × 224 in the earliest notebook) may make small or distant plates harder to locate.
+- **It uses a basic custom CNN.** There is no pretrained backbone or multiscale detection, which can limit performance across different plate sizes, angles, lighting and backgrounds.
+- **Its training setup depends on the dataset.** The notebook does not show dataset size, diversity or evaluation results, so generalization and accuracy cannot be established from the file alone.
+- **OCR errors can compound detection errors.** EasyOCR reads a crop from the predicted box; if the box misses or cuts off plate characters, recognition will suffer. The formatting helper only formats text when it contains exactly 10 alphanumeric characters; otherwise it returns the raw cleaned text.
+- **The reported inference output shows a likely failure case.** The recognized text contains lots of non-plate words, suggesting the crop or OCR output was not reliably constrained to the plate.
+
+## 04. Finding the Right Dataset
+
+Once I had a basic understanding of the architecture, the next challenge was finding a suitable dataset.
+
+Given my hardware limitations, I wanted a dataset that was sufficiently diverse without being prohibitively expensive to train on. After exploring different options, I settled on the [License Plate Detection dataset on Kaggle](https://www.kaggle.com/datasets/sunrajbishnolia/license-plate-detection).
+
+But having a dataset was not the same as having a good dataset. The quality, consistency and distribution of annotations would eventually become an important part of the project.
+
+### Identifying problematic samples
+
+During my experimentation, I noticed that some images contained number plates occupying extremely small regions of the image.
+
+Given the model's input resolution and architectural limitations, these samples were potentially difficult for the network to learn from. I hypothesized that some of them were introducing noise into the training process rather than providing useful learning signals.
+
+To address this, I introduced a bounding-box area filter. For a bounding box represented by its corner coordinates, the area is:
+
+**Area = (x_max − x_min) × (y_max − y_min)**
+
+I filtered out samples where the bounding-box area was below a threshold of 2,000 pixels squared.
+
+```python
+AREA_THRESHOLD = 2_000
+
+def yolo_bbox_area(label, image_width, image_height):
+    # YOLO format: class_id, x_center, y_center, width, height
+    _, _, _, width, height = map(float, label.split())
+    return (width * image_width) * (height * image_height)
+
+# Example when loading each label
+with open(label_path, "r") as f:
+    label = f.readline().strip()
+
+if yolo_bbox_area(label, image_width, image_height) >= AREA_THRESHOLD:
+    # Keep this image and its label
+    ...
+```
+
+This was a deliberate trade-off. Removing extremely small objects could simplify the learning problem, but it could also reduce the model's ability to detect distant number plates.
+
+Coordinate-based filtering removed 614 of 15,338 images (4.0%), leaving 14,724. The filter rejected samples whose coordinates fell outside the predefined valid range. After filtering, the training set contained 10,306 images, the validation set 2,945 and the test set 1,473, using the same 70/20/10 split.
+
+<FilterSplitFigure />
+
+Training showed fewer invalid-coordinate samples and more stable validation loss, while final performance changed by roughly 2.6%.
+
+This experience made me appreciate how important dataset preparation can be. Architectural improvements alone cannot necessarily compensate for unsuitable training data.
+
+## 05. Moving Towards a YOLO-Inspired Architecture
+
+After experimenting with the baseline CNN, I began exploring the architecture and mathematical foundations behind YOLO.
+
+What interested me about YOLO was its approach to treating object detection as a direct prediction problem. Instead of relying on a separate region-proposal stage, a YOLO-style detector predicts object locations and associated confidence scores through a single network.
+
+I wanted to understand this approach by implementing the relevant components myself rather than directly using a pretrained detector.
+
+<YoloConceptFigure />
+
+### Understanding grid-based detection
+
+The grid-based approach provides a way to associate object predictions with spatial regions of an image. The network learns to predict bounding-box information alongside the presence or confidence of an object.
+
+My model, though, is a **direct CNN bounding-box regressor**, not a grid-based detector:
+
+- **Grid dimensions:** None. The convolutional feature maps are flattened before the dense layers; the model does not make a prediction grid.
+- **Output shape:** `(batch_size, 4)`, with one box per image.
+- **Bounding-box encoding:** Normalized `(x_center, y_center, width, height)`. The generator converts labels from YOLO format to corner coordinates for augmentation, then converts them back to this format.
+- **Target assignment:** Each image is paired directly with one bounding-box target. There is no grid-cell assignment or object-to-cell matching.
+- **Anchors:** None. The CNN predicts the four box values directly.
+
+```python
+# In DataGenerator: YOLO (xc, yc, w, h) -> corners for augmentation
+x_min, y_min = x - w / 2, y - h / 2
+x_max, y_max = x + w / 2, y + h / 2
+label_pascal_voc = np.clip(
+    [x_min, y_min, x_max, y_max], 0.0, 1.0
+).tolist()
+
+# After augmentation: corners -> YOLO-style box target
+x_min, y_min, x_max, y_max = label_pascal_voc
+w, h = x_max - x_min, y_max - y_min
+x, y = x_min + w / 2, y_min + h / 2
+label_yolo = [x, y, w, h]
+
+# In create_detection_model: one box prediction per image
+Flatten(),
+Dense(128),
+LeakyReLU(alpha=0.1),
+Dropout(0.5),
+Dense(64),
+LeakyReLU(alpha=0.1),
+Dropout(0.5),
+Dense(4, activation="sigmoid")
+```
+
+This stage required understanding not only the neural network architecture but also how the mathematical representation of an object translates into trainable targets.
+
+## 06. Redesigning the Architecture
+
+My initial approach was to recreate parts of the YOLO architecture. However, directly reproducing a relatively complex architecture was not necessarily the best approach for my available hardware.
+
+I eventually started reducing the number of layers and reconsidering the complexity of different components. Rather than adding layers simply because they were present in the reference architecture, I wanted to understand whether those layers were necessary for my specific detection problem.
+
+My model uses convolutional layers to extract features, then flattens them and uses dense layers to predict normalized `(x_center, y_center, width, height)` coordinates. It has no grid-based prediction head or anchors.
+
+YOLOv8, by contrast, is a **multi-scale object detector**. It uses a backbone and feature-fusion layers to retain spatial information, then a detection head that predicts boxes and classes at multiple feature-map scales. Its head is anchor-free and uses task-aligned assignment during training.
+
+### Original architecture and modifications
+
+The notebook's model is:
+
+```text
+Input (256×256×3)
+→ Conv2D(32, stride 2)  → LeakyReLU → BatchNorm → MaxPool
+→ Conv2D(64)            → LeakyReLU → BatchNorm → MaxPool
+→ Conv2D(128, stride 2) → LeakyReLU → BatchNorm → MaxPool
+→ Conv2D(256)           → LeakyReLU → BatchNorm → MaxPool
+→ Flatten
+→ Dense(128) → LeakyReLU → Dropout(0.5)
+→ Dense(64)  → LeakyReLU → Dropout(0.5)
+→ Dense(4, sigmoid)
+```
+
+<ArchCompareFigure />
+
+Relative to YOLOv8, this custom model omits:
+
+- **C2f/CSP-style backbone blocks:** YOLOv8 uses these feature-extraction blocks to build richer features efficiently. The custom CNN uses straightforward convolution, activation, normalization and pooling layers instead.
+- **SPPF layer:** YOLOv8 uses spatial pyramid pooling to combine context at different receptive-field sizes. There is no equivalent layer in the custom CNN.
+- **Neck / multi-scale feature fusion (FPN/PAN):** YOLOv8 combines features from different resolutions to detect objects of different sizes. The custom CNN has no feature-fusion path; it pools down to one feature map and flattens it.
+- **Detection head:** YOLOv8 predicts boxes and class scores at multiple scales. The custom CNN ends with a four-unit dense layer and predicts one box for the whole image.
+- **Grid-level target assignment and detection losses:** YOLOv8 trains detections using its dense prediction and assignment scheme. The custom model pairs each image with one box and uses GIoU loss directly.
+
+These are architectural differences rather than documented steps where YOLOv8 layers were literally removed from a YOLOv8 implementation. The notebook defines a separate, smaller CNN; it does not show a YOLOv8 model being edited or pruned.
+
+I also experimented with activation functions and the mathematical transformations used to generate predictions. LeakyReLU activations were used in the feature-extraction and dense layers to preserve gradient flow for negative activations. A sigmoid activation was used in the output layer to constrain the normalized bounding-box coordinates to the range [0, 1]. The notebook does not record a specific activation failure or a separate corrective change; these functions are part of the implemented model design.
+
+The goal was to arrive at an architecture that balanced learning capacity, computational requirements and practical training time.
+
+### The final architecture
+
+| Property | Initial model (`final_code.ipynb`) | Final model (`cnn-usecase2`) |
+| --- | --- | --- |
+| Input resolution | 224 × 224 × 3 | 256 × 256 × 3 |
+| Convolutional layers | 4 | 4 |
+| Output grid | None; one box per image | None; one box per image |
+
+```python
+def create_detection_model(input_shape=(256, 256, 3)):
+    model = Sequential([
+        Conv2D(32, (3, 3), strides=(2, 2), input_shape=input_shape, padding="same"),
+        LeakyReLU(alpha=0.1),
+        BatchNormalization(),
+        MaxPooling2D(pool_size=(2, 2)),
+
+        Conv2D(64, (3, 3), strides=(1, 1), padding="same"),
+        LeakyReLU(alpha=0.1),
+        BatchNormalization(),
+        MaxPooling2D(pool_size=(2, 2)),
+
+        Conv2D(128, (3, 3), strides=(2, 2), padding="same"),
+        LeakyReLU(alpha=0.1),
+        BatchNormalization(),
+        MaxPooling2D(pool_size=(2, 2)),
+
+        Conv2D(256, (3, 3), strides=(1, 1), padding="same"),
+        LeakyReLU(alpha=0.1),
+        BatchNormalization(),
+        MaxPooling2D(pool_size=(2, 2)),
+
+        Flatten(),
+        Dense(128),
+        LeakyReLU(alpha=0.1),
+        Dropout(0.5),
+        Dense(64),
+        LeakyReLU(alpha=0.1),
+        Dropout(0.5),
+        Dense(4, activation="sigmoid"),
+    ])
+    return model
+```
+
+## 07. Choosing the Right Loss Function
+
+One of the key mathematical components in this project was designing the loss function.
+
+Unlike image classification, object detection requires the network to learn spatial relationships. A predicted bounding box needs to align with the ground-truth bounding box in terms of position, size and shape.
+
+For bounding-box regression, I explored Generalized Intersection over Union, commonly known as GIoU. GIoU addresses the primary limitation of standard IoU, which provides a gradient of zero when predicted and ground-truth bounding boxes do not overlap. It works in three steps:
+
+- Calculating the standard IoU between the predicted box and the ground-truth box.
+- Finding the area of the smallest convex shape (enclosing box) that covers both predicted and ground-truth boxes.
+- Penalizing the ratio of empty space within the enclosing box not covered by the two bounding boxes.
+
+By incorporating the smallest enclosing box, GIoU ensures a continuous gradient during optimization even when the bounding boxes do not intersect, moving non-overlapping boxes closer to each other.
+
+<GiouFigure />
+
+```python
+def giou_loss(y_true, y_pred):
+    # Boxes use normalized (x_center, y_center, width, height).
+    # Convert to corner coordinates.
+    t_x1 = y_true[..., 0] - y_true[..., 2] / 2
+    t_y1 = y_true[..., 1] - y_true[..., 3] / 2
+    t_x2 = y_true[..., 0] + y_true[..., 2] / 2
+    t_y2 = y_true[..., 1] + y_true[..., 3] / 2
+
+    p_x1 = y_pred[..., 0] - y_pred[..., 2] / 2
+    p_y1 = y_pred[..., 1] - y_pred[..., 3] / 2
+    p_x2 = y_pred[..., 0] + y_pred[..., 2] / 2
+    p_y2 = y_pred[..., 1] + y_pred[..., 3] / 2
+
+    # Component 1: IoU from intersection and union areas
+    ix1, iy1 = tf.maximum(t_x1, p_x1), tf.maximum(t_y1, p_y1)
+    ix2, iy2 = tf.minimum(t_x2, p_x2), tf.minimum(t_y2, p_y2)
+    intersection = tf.maximum(0., ix2 - ix1) * tf.maximum(0., iy2 - iy1)
+
+    true_area = (t_x2 - t_x1) * (t_y2 - t_y1)
+    pred_area = (p_x2 - p_x1) * (p_y2 - p_y1)
+    union = true_area + pred_area - intersection
+    iou = intersection / (union + 1e-7)
+
+    # Component 2: smallest enclosing box area
+    ex1, ey1 = tf.minimum(t_x1, p_x1), tf.minimum(t_y1, p_y1)
+    ex2, ey2 = tf.maximum(t_x2, p_x2), tf.maximum(t_y2, p_y2)
+    enclosing_area = (ex2 - ex1) * (ey2 - ey1)
+
+    # Component 3: normalized penalty for unused enclosing area
+    giou = iou - (enclosing_area - union) / (enclosing_area + 1e-7)
+    return 1.0 - giou
+```
+
+### Loss function
+
+The model in `cnn-usecase2.ipynb` uses **GIoU loss** for bounding-box regression:
+
+**L_GIoU = 1 − ( IoU − (A_c − A_u) / A_c )**
+
+Here, `A_c` is the area of the smallest box enclosing both predicted and true boxes, and `A_u` is their union area. The extra enclosing-area penalty gives a learning signal when the boxes do not overlap.
+
+The model predicts one box per image, so the notebook does **not** use separate objectness or classification losses. It also has no explicit loss-weighting coefficients: the compiled loss is just `giou_loss`.
+
+For numerical stability, the implementation adds `1e-7` to the union and enclosing-area denominators to reduce division-by-zero risk. It does not clamp box widths, heights or areas, so invalid or degenerate predictions could still produce problematic values.
+
+```python
+model.compile(
+    optimizer="adam",
+    loss=giou_loss,
+    metrics=["accuracy"]
+)
+```
+
+The `accuracy` metric is included in the notebook, but it is not a component of the training loss.
+
+Implementing the loss function helped me understand how geometric properties can be translated into optimization objectives for a neural network.
+
+## 08. Turning Raw Predictions into Detections
+
+The raw output of an object detection network is not necessarily the final detection result. Multiple predictions can correspond to the same object, and some predictions may have insufficient confidence.
+
+To address overlapping predictions, I used Non-Maximum Suppression (NMS). The basic idea is to retain the most confident prediction while suppressing sufficiently overlapping alternatives.
+
+![Before and after Non-Maximum Suppression: 31 overlapping candidate boxes collapse into 2 final plate detections](/images/blog/npd-nms-comparison.webp)
+
+*An illustration of NMS: dozens of redundant proposals per plate are reduced to the single most confident box.*
+
+- **Confidence threshold:** 0.5
+- **IoU threshold:** 0.7
+- **NMS implementation:** Ultralytics YOLO's built-in non-maximum suppression.
+
+This completed the pipeline from input image to final bounding-box prediction.
+
+## 09. Training and Iterative Experimentation
+
+The final model was not the result of a single successful training run. I went through multiple iterations, modifying the architecture, dataset and mathematical components along the way. Working with limited hardware made each experiment relatively expensive in terms of time.
+
+### Training configuration
+
+The `cnn-usecase2.ipynb` CNN uses the Adam optimizer with its default learning rate (not explicitly set), batch size **32**, and up to **100 epochs** with early stopping after 15 epochs without validation-loss improvement. It uses an **80/20 train/validation split**. Training augmentation includes horizontal flips, brightness/contrast changes, shifts, scaling, rotations and RGB shifts; validation data is not augmented.
+
+The YOLO run configuration (`run111`) is separate: it uses batch size **16**, **10 epochs**, 640-pixel images, automatic optimizer selection and Ultralytics' default augmentation settings.
+
+### Experiment log
+
+The project files do not provide a documented, comparable result for each V1–V4 experiment. The YOLO run's saved metrics show zero precision, recall and mAP across all 10 epochs, so those results should not be described as a successful improvement.
+
+| Experiment | Modification | Observation |
+| --- | --- | --- |
+| V1 | Baseline CNN | Baseline implementation is in `final_code.ipynb`; no comparable evaluation result recorded here. |
+| V2 | YOLO-inspired architecture | `cnn-usecase2.ipynb` uses a custom CNN with GIoU loss; no grid or YOLO detection head. |
+| V3 | Bounding-box filtering | A 2,000 px² area filter appears in `final-code-1.ipynb`; no before/after metrics recorded. |
+| V4 | Reduced architectural complexity | No distinct V4 run or comparative metrics found in the project files. |
+| Final | Refined detection pipeline | YOLO run `run111` trained for 10 epochs; saved precision, recall and mAP are zero, so this run does not establish a performance gain. |
+
+The custom CNN's loss curves span 93 epochs, with the lowest validation loss of 0.713 at epoch 83.
+
+![Training and validation GIoU loss across 93 epochs, with the lowest validation loss of 0.713 at epoch 83](/images/blog/npd-loss-curve.webp)
+
+The recorded YOLO run (`run111`) is the one clear underperforming result: **precision, recall and mAP remained at 0 across all 10 epochs.**
+
+## 10. Results: Where the Model Worked and Where It Failed
+
+The final model was able to detect number plates, particularly conventional rectangular plates. However, it was not without limitations.
+
+One of the more noticeable issues was its difficulty detecting square-shaped number plates. The model appeared to have learned rectangular number plate representations more effectively. This raised concerns about overfitting and the distribution of number plate shapes within the training dataset.
+
+![Six validation images grouped as better fit, imperfect and failure cases](/images/blog/npd-validation-examples.webp)
+
+*Illustrative outcomes on real validation images. The boxes are manually drawn examples, not saved model predictions or ground-truth annotations.*
+
+I consider these failure cases an important part of the project because they reveal limitations that successful predictions alone cannot explain.
+
+## 11. What This Project Taught Me
+
+### Accuracy is not the only engineering metric
+
+A more complex model is not necessarily a better model for every situation. Training time, memory consumption, inference speed and the ability to iterate are also important considerations. Under limited computational resources, an architecture needs to be evaluated in the context of these constraints.
+
+### Dataset quality matters
+
+The distribution and quality of training samples can influence what a model learns and what it struggles to generalize to. Filtering the dataset helped me explore this relationship, although it also introduced potential limitations for small-object detection.
+
+### Understanding the mathematics matters
+
+Implementing components such as bounding-box regression, box-coordinate encodings, GIoU loss and NMS provided a deeper understanding of object detection than simply calling an existing training API.
+
+### Failure cases are valuable
+
+The model's difficulty with square number plates highlighted the difference between learning patterns from a dataset and developing a genuinely generalizable detection system. A model that performs well on familiar examples may still struggle when the underlying distribution changes.
+
+## 12. What I Would Improve Next
+
+If I were to continue developing this project, I would focus on:
+
+- Improving the diversity and balance of the training dataset.
+- Investigating the model's difficulty with square number plates.
+- Evaluating different input resolutions.
+- Conducting controlled architectural ablation studies.
+- Improving small-object detection.
+- Comparing the custom architecture against established lightweight detectors.
+- Optimizing the model for faster inference.
+
+My next steps would focus on fixing and validating the detection pipeline before drawing conclusions from its results:
+
+- **Audit the dataset and labels.** The YOLO validation labels are empty, and the saved run reports zero precision, recall and mAP. I would verify image-label pairing, annotation contents and the dataset configuration, then rerun evaluation.
+- **Add representative plate examples.** I would include varied plate shapes, including square and two-line plates, as well as small, distant, angled, blurred and low-light examples.
+- **Measure localization consistently.** I would compare models using validation IoU and mAP, and review annotated examples against checked ground-truth boxes.
+- **Run controlled comparisons.** I would test input resolution, model size and augmentation one change at a time against the same dataset split.
+- **Compare lightweight detectors.** After correcting the data pipeline, I would compare the custom CNN with a small YOLO model using accuracy and inference speed on the same hardware.
+- **Set deployment targets.** For a practical vehicle or roadside-camera use case, I would define an acceptable detection quality and latency, then optimize model size and inference time against those targets.
+
+---
+
+## Conclusion
+
+This project started as an attempt to understand how object detection works beneath the abstraction of modern machine learning frameworks. It gradually became an exercise in architectural design, mathematical implementation, dataset engineering and resource optimization.
+
+The final model is not perfect, and there are several areas where it could be improved. However, building the system from scratch allowed me to understand the reasoning behind many of the components that modern object detection architectures rely on.
+
+The most valuable outcome was not simply a trained detection model, but a better understanding of the engineering decisions involved in building one.
+
+### Project resources
+
+- **Code:** [huggingface.co/spaces/shivsunder0006/npds](https://huggingface.co/spaces/shivsunder0006/npds)
+- **Live demonstration:** [Hugging Face Space](https://huggingface.co/spaces/shivsunder0006/npds)
+- **Dataset:** [License Plate Detection on Kaggle](https://www.kaggle.com/datasets/sunrajbishnolia/license-plate-detection)
