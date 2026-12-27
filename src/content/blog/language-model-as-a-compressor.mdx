@@ -1,0 +1,134 @@
+import { NextWordFigure, SizesFigure, StoryCostFigure, PositionFigure, DomainsFigure } from '../../components/figures/CompressionFigures'
+
+A language model predicts the next word. A file compressor makes files smaller. These sound like unrelated jobs, but they are nearly the same one: if you can predict what comes next, you don't need to store it.
+
+I had a model to test this with. [EdgeLM-100M](/blog/edgelm-100m-from-scratch) is a 100-million-parameter model I trained from scratch on children's stories. I connected it to an arithmetic coder and used it to compress stories it had never seen.
+
+It shrank them **23.5 times**, and every story came back exactly, byte for byte. Then I gave it Hindi, and the text became two and a half times *larger*.
+
+## 01. Prediction Is Compression
+
+Suppose we both have the same model, and I want to send you a story. The model has read “Max hid under the” and I need to tell you the next word.
+
+If the model already thinks *bed* is likely, I only need a short message to confirm it. If the word is one it didn't expect, I need a longer one. Claude Shannon worked out the exact price in 1948: a word with probability *p* costs **−log₂(p) bits**.
+
+- A 50% chance costs 1 bit.
+- A 25% chance costs 2 bits.
+- A 1-in-1,000 chance costs about 10 bits.
+
+<NextWordFigure />
+
+Stored as plain text, “ bed” takes 4 bytes, or 32 bits. With the model, it costs 1.3.
+
+## 02. Turning Probabilities into a File
+
+You can't write 1.3 bits to a disk. **Arithmetic coding** solves this by encoding the whole story as one very precise number.
+
+Start with the range from 0 to 1. Divide it among all possible next tokens, giving each a slice as wide as its probability. Keep the slice for the token that actually came next, then divide that slice again for the following one. Likely tokens barely shrink the range, and unlikely ones shrink it a lot. At the end, any number inside the final range identifies the whole story, and a wide range needs fewer digits to write down.
+
+```python
+def compress(model, tokens):
+    encoder = Encoder()
+    for i in range(1, len(tokens)):
+        cum = cumulative(model.next_logits(tokens[:i]))   # probabilities as integers
+        t = tokens[i]
+        encoder.encode(cum[t], cum[t + 1], cum[-1])       # keep this token's slice
+    return encoder.finish()
+```
+
+*Simplified: the [real script](https://github.com/ShivSunder0006/SLM/blob/main/benchmarks/compression.py) also caches the model's work and processes stories in batches.*
+
+The decoder runs the same model. It makes the same prediction, checks which slice the number falls in, writes that token down, and moves on. The model doesn't need to be right. It only needs to be equally wrong on both sides.
+
+Two details make it work in practice:
+
+- **Every token gets a non-zero slice.** Otherwise, one word the model considered impossible would make the text impossible to store.
+- **The probabilities become integers** before coding, so the coder itself never rounds. (The model still does, which turns out to matter.)
+
+## 03. The Result on Stories
+
+I used 142 stories from the validation split, which the model never trained on. Together they are 109 KB of text. I compressed each into real bytes, decompressed it and compared it with the original: **all 142 came back identical.** The total was 4,634 bytes.
+
+<SizesFigure />
+
+Short files are hard for ordinary compressors, because they find repetition *inside* the file, and a 750-byte story doesn't repeat much. That makes the per-story comparison flattering to my model, so the chart includes two fairer ones:
+
+- **One big file.** Joining all the stories gives ordinary compressors more repetition to use. The best of them, PPMd, reaches 4.5×.
+- **A trained dictionary.** I gave zstd a 113 KB dictionary built from 27,140 training stories, so that it also knows what these stories look like. That takes it from 1.9× to 3.5× on single stories.
+
+The model still wins by a wide margin. It has learned not just common phrases but what tends to happen next.
+
+## 04. What Does a Word Cost?
+
+This is my favourite part, because it lets you see where the information in a story is.
+
+<StoryCostFigure />
+
+The whole story is 631 bytes long and costs about 22.
+
+The first “smelly” costs 9.4 bits, because it is an odd way to describe a mule. By the time the story says it again, it is practically free. The same happens with the name: Molly costs 4.5 bits when she is introduced and 0.2 in the next sentence. The bits are spent where the author made a choice.
+
+Across all 142 stories, a third of the tokens cost less than a tenth of a bit each, while the most expensive 10% account for half of the total.
+
+I expected the cost to keep falling as a story went on, since the model has more to work with. It doesn't.
+
+<PositionFigure />
+
+It stays at roughly 1.2 to 1.5 bits per token all the way through. My reading is that context makes the known parts cheaper, but a story keeps introducing new things, and those cost the same wherever they appear.
+
+## 05. Leaving the World of Stories
+
+The model has only ever read children's stories. So what happens with other text?
+
+<DomainsFigure />
+
+- **Legal text and *Alice in Wonderland*** still beat brotli, narrowly. The model knows English spelling and grammar, even in text far from its stories.
+- **Python code** loses to brotli.
+- **Random characters** cost 11.8 bits per byte, when the best possible for random letters and digits is just under 6. The model keeps betting on words that never arrive.
+- **Hindi** costs 20 bits per byte. Eight would mean no compression at all, so the “compressed” text is 2.5 times the size of the original.
+
+That last result shows what a model really is. Compression rewards correct expectations and charges for wrong ones. A model that has seen no Hindi isn't neutral about it. It is confidently wrong at every step, and pays each time.
+
+A practical compressor would add one flag at the start, meaning “stored without the model”, and never lose more than that.
+
+## 06. Do Smaller Models Compress Worse?
+
+I ran the same stories through the three file formats from the main project.
+
+| Model file | Size | Bits per byte |
+| --- | --- | --- |
+| F16 | 201.7 MB | 0.3341 |
+| Q8_0 (8-bit) | 107.3 MB | 0.3342 |
+| Q4_K_M (4-bit) | 61.8 MB | 0.3358 |
+
+*Calculated from the model's probabilities rather than from written files.*
+
+Shrinking the model to under a third of its size costs half a percent in compression. In the [word game](/blog/edgelm-100m-from-scratch), that same 4-bit file failed its accuracy test. Here it would be the obvious choice. Whether a smaller model is good enough depends on what you use it for.
+
+The number of parameters and the amount of training matter far more. My 12.6M-parameter pilot, which also trained on far fewer tokens, needed 0.468 bits per byte on the project's test set, against 0.331 for the full model.
+
+## 07. Why You Shouldn't Use This
+
+**The model has to be on both sides.** My charts leave out 107 MB of weights. Against the best ordinary result here, the model saves about 0.18 bytes per byte of text, so it would only pay for itself after roughly **600 MB of children's stories**. That is an estimate from a small sample, and probably a kind one, since ordinary compressors improve on larger files.
+
+**It is slow.** Compressing 109 KB took 3 minutes on my laptop's processor, and decompressing took about 2.5. gzip needs a tiny fraction of a second. My script isn't optimised, but running a neural network for every token will never be cheap.
+
+**It is fragile.** Both sides must calculate exactly the same probabilities, and floating-point arithmetic doesn't promise that.
+
+I found this out by accident. I compressed the stories in batches of 48, then tried decoding some of them one at a time, with the same model on the same laptop. **None of the 8 I tried came back.** Changing the batch size changes the order in which numbers are added up, which changes the last few digits. Sooner or later, one of those tiny differences lands the decoder in the wrong slice.
+
+What came out was not garbage. It was this:
+
+> **Original:** Once upon a time, in a small village, there was a hidden tree. The tree had many pretty leaves. The tree was near a post. The post was red and tall. One day, a kind bird came to the tree…
+
+> **Decoded:** Once upon a time, in a small village, there was a hidden tree. It was very tall and had many vines. A little girl named Mia lived near the tree. Mia loved to play near the tree with the vines…
+
+The first 16 tokens are right. Then the decoder slips, and from there the leftover bits are effectively random numbers driving a story generator. A damaged zip file gives you an error. A damaged file here gives you a different, perfectly readable story, with no sign that anything went wrong. A real version would need arithmetic that is identical on every machine, and a checksum.
+
+## 08. What I Took from It
+
+Perplexity had always felt like an abstract score to me. Now it has a physical meaning: it is the size of a file. When I say the model scores 0.33 bits per byte, I mean that it can store a story in about 4% of the space.
+
+It is also an honest way to ask what a model knows. You can't talk your way to a smaller file. EdgeLM knows children's stories very well, knows some English, and knows nothing else, and the byte counts say so.
+
+The [script](https://github.com/ShivSunder0006/SLM/blob/main/benchmarks/compression.py) and [full results](https://github.com/ShivSunder0006/SLM/blob/main/benchmarks/results/compression.json) are in the project repository.
