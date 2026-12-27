@@ -1,5 +1,13 @@
 export const projects = [
     {
+        title: 'EdgeLM-100M',
+        image: '/images/projects/edgelm.webp',
+        desc: 'A 100M-parameter language model trained from scratch on 2.14 billion tokens using free Kaggle GPUs. It runs fully offline on an Android phone, powering a word game and a story writer.',
+        tags: ['PyTorch', 'llama.cpp', 'Quantization', 'Kotlin', 'Android'],
+        model: 'https://huggingface.co/shivsunder0006/edgelm-100m',
+        git: 'https://github.com/ShivSunder0006/SLM',
+    },
+    {
         title: 'MultiModal RAG System',
         image: '/images/projects/rag.webp',
         desc: 'A Retrieval-Augmented Generation system combining text and image data for enhanced responses. Uses Hybrid IR, Dense Vectors, and Neural Reranking.',
@@ -35,6 +43,6 @@ export const projects = [
         desc: 'Food Safety Compliance Pipeline and UI redesign for rigorous standard checks.',
         tags: ['React', 'Python', 'Compliance'],
         liveDemo: 'https://huggingface.co/spaces/shivsunder0006/FSSAI',
-        git: 'https://github.com/ShivSunder0006/FSSAI3',
+        git: 'https://huggingface.co/spaces/shivsunder0006/FSSAI/tree/main',
     },
 ];
