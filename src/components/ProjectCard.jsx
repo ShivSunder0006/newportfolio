@@ -1,4 +1,4 @@
-import { ArrowUpRight, Github, Play } from 'lucide-react';
+import { ArrowUpRight, Box, Github, Play } from 'lucide-react';
 
 // Names the destination so the link target is clear before clicking
 const host = (url) => {
@@ -15,6 +15,14 @@ export const ProjectLinks = ({ item, className = '' }) => (
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 Live Demo
                 <span className="text-xs font-normal text-white/75">· {host(item.liveDemo)}</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+        )}
+        {item.model && (
+            <a href={item.model} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+                <Box className="h-4 w-4" aria-hidden="true" />
+                Model
+                <span className="text-xs font-normal text-white/75">· {host(item.model)}</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
         )}
@@ -39,7 +47,7 @@ export const Tags = ({ tags }) => (
 const ProjectCard = ({ item, index, lead = false }) => (
     <article className={`card card-lift group flex h-full overflow-hidden ${lead ? 'flex-col lg:flex-row' : 'flex-col'}`}>
         <a
-            href={item.liveDemo}
+            href={item.liveDemo ?? item.model}
             target="_blank"
             rel="noopener noreferrer"
             tabIndex={-1}
